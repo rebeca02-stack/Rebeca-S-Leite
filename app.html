@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruit Stand Rush</title>
+<style>
+  body { font-family: Verdana, sans-serif; background:#f1f5f1; color:#1a1a1a; text-align:center; margin:0; padding:1rem; }
+  h1 { font-family: Georgia, serif; color:#1e5b3a; margin:.3rem 0; }
+  canvas { width:100%; max-width:420px; background:#e8f3ea; border:3px solid #1e5b3a; border-radius:8px; touch-action:none; display:block; margin:0 auto; }
+  button { font-size:1.1rem; padding:.6rem 1.4rem; background:#1e5b3a; color:#fff; border:0; border-radius:6px; cursor:pointer; margin:.6rem; }
+  #panel { max-width:420px; margin:.5rem auto; }
+  a { color:#14523a; }
+</style>
+</head>
+<body>
+<h1>Fruit Stand Rush</h1>
+<div id="panel">
+  <p id="info">Catch fruit in your basket to earn revenue. Back-to-back catches build a repeat-customer multiplier (up to x4); a dropped fruit resets it. Bugs cost you $0.50 and a life.</p>
+  <p>Move: mouse, finger, or &larr; &rarr; keys. Best revenue: <strong id="best">$0.00</strong></p>
+  <button id="start">Open the stand</button>
+</div>
+<canvas id="c" width="420" height="560"></canvas>
+<p><a href="scratch.html">Back to scratch page</a></p>
+<script>
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const FRUITS = [['🍌',15],['🍎',25],['🍇',40],['🍓',50],['🍍',75],['🍉',100]];
+let items, bx, cash, lives, combo, running, last, spawnT, elapsed, keys = {};
+let best = 0;
+try { best = parseInt(localStorage.getItem('fsr_best')) || 0; } catch (e) {}
+const money = c => '$' + (c / 100).toFixed(2);
+document.getElementById('best').textContent = money(best);
+
+function reset() { items = []; bx = W / 2; cash = 0; lives = 3; combo = 0; spawnT = 0; elapsed = 0; }
+function spawn() {
+  const bugChance = Math.min(0.12 + elapsed / 240, 0.35);
+  const f = Math.random() < bugChance ? ['🐛', 0] : FRUITS[Math.floor(Math.random() * FRUITS.length)];
+  items.push({ e: f[0], v: f[1], x: 30 + Math.random() * (W - 60), y: -20, s: 120 + elapsed * 3 + Math.random() * 60 });
+}
+function end() {
+  running = false;
+  if (cash > best) { best = cash; try { localStorage.setItem('fsr_best', best); } catch (e) {} }
+  document.getElementById('best').textContent = money(best);
+  document.getElementById('info').textContent = 'Stand closed! You earned ' + money(Math.max(cash, 0)) + '. Can you beat it?';
+  document.getElementById('start').textContent = 'Open the stand again';
+  document.getElementById('start').style.display = 'inline-block';
+}
+function update(dt) {
+  elapsed += dt;
+  if (keys.ArrowLeft || keys.a) bx -= 320 * dt;
+  if (keys.ArrowRight || keys.d) bx += 320 * dt;
+  bx = Math.max(35, Math.min(W - 35, bx));
+  spawnT -= dt;
+  if (spawnT <= 0) { spawn(); spawnT = Math.max(0.35, 0.95 - elapsed / 120); }
+  for (const it of items) it.y += it.s * dt;
+  items = items.filter(it => {
+    if (it.y > H - 70 && it.y < H - 20 && Math.abs(it.x - bx) < 42) {
+      if (it.v === 0) { lives--; cash -= 50; combo = 0; }
+      else { combo = Math.min(combo + 1, 4); cash += it.v * combo; }
+      return false;
+    }
+    if (it.y > H + 20) { if (it.v > 0) combo = 0; return false; }
+    return true;
+  });
+  if (lives <= 0) end();
+}
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.font = '32px serif';
+  for (const it of items) ctx.fillText(it.e, it.x, it.y);
+  ctx.font = '52px serif'; ctx.fillText('🧺', bx, H - 40);
+  ctx.textAlign = 'left'; ctx.fillStyle = '#1e5b3a'; ctx.font = 'bold 18px Verdana';
+  ctx.fillText('Revenue: ' + money(Math.max(cash, 0)), 12, 22);
+  ctx.fillText('x' + Math.max(combo, 1), 12, 46);
+  ctx.textAlign = 'right'; ctx.font = '20px serif';
+  ctx.fillText('❤️'.repeat(Math.max(lives, 0)), W - 12, 22);
+}
+function loop(t) {
+  if (!running) { draw(); return; }
+  const dt = Math.min((t - last) / 1000, 0.05); last = t;
+  update(dt); draw(); requestAnimationFrame(loop);
+}
+function begin() {
+  reset(); running = true; last = performance.now();
+  document.getElementById('start').style.display = 'none';
+  document.getElementById('info').textContent = 'Go! Catch the fruit, dodge the bugs.';
+  requestAnimationFrame(loop);
+}
+function pointer(x) { const r = cv.getBoundingClientRect(); bx = (x - r.left) / r.width * W; }
+cv.addEventListener('mousemove', e => pointer(e.clientX));
+cv.addEventListener('touchmove', e => { pointer(e.touches[0].clientX); e.preventDefault(); }, { passive: false });
+cv.addEventListener('touchstart', e => pointer(e.touches[0].clientX));
+window.addEventListener('keydown', e => { keys[e.key] = true; if (e.key.startsWith('Arrow')) e.preventDefault(); });
+window.addEventListener('keyup', e => { keys[e.key] = false; });
+document.getElementById('start').onclick = begin;
+reset(); draw();
+</script>
+</body>
+</html>

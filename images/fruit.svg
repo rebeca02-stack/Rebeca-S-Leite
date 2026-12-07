@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" role="img" aria-label="Illustration of a bowl of fruit with an orange, an apple, grapes and a banana">
+<rect width="400" height="300" fill="#e8f3ea"/>
+<ellipse cx="200" cy="258" rx="140" ry="14" fill="#c6dccb"/>
+<circle cx="150" cy="150" r="48" fill="#f08a24"/>
+<circle cx="238" cy="145" r="46" fill="#c8312e"/>
+<path d="M236 100q4-22 22-28" fill="none" stroke="#3b7a4a" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="195" cy="118" rx="42" ry="14" fill="#f2cf3a" transform="rotate(-18 195 118)"/>
+<circle cx="290" cy="170" r="14" fill="#6b3fa0"/><circle cx="312" cy="178" r="14" fill="#6b3fa0"/><circle cx="300" cy="196" r="14" fill="#6b3fa0"/>
+<path d="M60 175h280a140 80 0 0 1-280 0z" fill="#8a5a2b"/>
+</svg>
